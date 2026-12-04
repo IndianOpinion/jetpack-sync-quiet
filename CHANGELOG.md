@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The CI workflow moves from `.github/workflows-pending/` to
+  `.github/workflows/ci.yml`, so the checks CONTRIBUTING describes run on
+  every push and pull request (#6).
+
 ## [0.1.0] - 2026-11-11
 
 ### Added
