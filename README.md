@@ -298,12 +298,9 @@ composer check   # lint, phpcs, phpstan, phpunit
 php examples/demo-without-wordpress.php
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-The CI workflow currently sits at `.github/workflows-pending/ci.yml`: the
-token that published this release could not write workflow files. The owner
-moves it to `.github/workflows/ci.yml` (see the README next to it); until
-then run `composer check` locally.
+See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs the same checks on every
+push and pull request (`.github/workflows/ci.yml`); run `composer check`
+locally before you push.
 
 ## Licence
 
