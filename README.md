@@ -42,13 +42,83 @@ No `composer install` is needed at runtime. The plugin loads its own classes.
 
 ### With Composer
 
+The package is not on Packagist yet (the listing is
+pending), so tell Composer where it lives first. The package type is
+`wordpress-plugin`, and Composer puts such a package in `vendor/`, where
+WordPress never loads it, unless the project uses
+[`composer/installers`](https://github.com/composer/installers). This package
+does not pull that in, so the project has to. Run these where your
+`composer.json` is (run `composer init` first if there is none):
+
 ```sh
+composer config repositories.jetpack-sync-quiet '{"type": "vcs", "url": "https://github.com/IndianOpinion/jetpack-sync-quiet", "no-api": true}'
+composer config allow-plugins.composer/installers true
+composer require composer/installers
 composer require indianopinion/jetpack-sync-quiet
 ```
 
-The package type is `wordpress-plugin`, so with `composer/installers` it lands
-in `wp-content/plugins/`. For a must-use install, add an installer path for it
-under `mu-plugins/` and copy the loader as above.
+- `allow-plugins`: `composer/installers` is a Composer plugin, and Composer
+  2.2 and later refuse to run a plugin that `allow-plugins` does not list.
+  Without that line, `composer require composer/installers` stops with
+  "blocked by your allow-plugins config" when it cannot ask (CI, scripts,
+  `--no-interaction`).
+- Where the plugin lands: `composer/installers` puts it in
+  `wp-content/plugins/jetpack-sync-quiet/` relative to `composer.json`. That
+  is your site's plugins folder only when `composer.json` sits in the
+  WordPress root (next to `wp-config.php`). If it sits elsewhere, say where
+  the plugins folder is **before** requiring the plugin, with the path
+  relative to `composer.json`, for example for WordPress in `web/`:
+
+  ```sh
+  composer config --json extra.installer-paths '{"web/wp-content/plugins/{$name}/": ["type:wordpress-plugin"]}'
+  ```
+
+  Bedrock and similar projects already set `installer-paths` and allow the
+  plugin, so there only the first and last commands are needed.
+- `"no-api": true` makes Composer read the repository with git over HTTPS
+  instead of the GitHub API. A plain `vcs` entry reads every branch and tag
+  through the API, which allows anonymous callers 60 requests an hour, so it
+  often fails without a GitHub token on shared machines and CI runners. With
+  `no-api`, no token is needed, but the machine running Composer needs `git`.
+
+With `composer.json` in the WordPress root, that adds these entries to it:
+
+```json
+{
+    "require": {
+        "composer/installers": "^2.3",
+        "indianopinion/jetpack-sync-quiet": "^0.1.0"
+    },
+    "repositories": [{
+        "name": "jetpack-sync-quiet",
+        "type": "vcs",
+        "url": "https://github.com/IndianOpinion/jetpack-sync-quiet",
+        "no-api": true
+    }],
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true
+        }
+    }
+}
+```
+
+and the plugin in `wp-content/plugins/jetpack-sync-quiet/`. Activate it there
+(network-activate on multisite). The plugin has no runtime Composer
+dependencies and loads its own classes, so nothing else is needed. When the
+Packagist listing is live, the `repositories` entry can go.
+
+For a must-use install with Composer, point the package at `mu-plugins/`
+instead, before requiring it. An `installer-paths` entry keyed by the package
+name wins over the type entry, and WordPress loads only single files in
+`mu-plugins/`, not folders, so the loader has to be copied up one level as in
+the install without Composer. With `composer.json` in the WordPress root:
+
+```sh
+composer config --json extra.installer-paths '{"wp-content/mu-plugins/{$name}/": ["indianopinion/jetpack-sync-quiet"]}'
+composer require indianopinion/jetpack-sync-quiet
+cp wp-content/mu-plugins/jetpack-sync-quiet/mu-loader/jetpack-sync-quiet-loader.php wp-content/mu-plugins/
+```
 
 ## Quick start
 
