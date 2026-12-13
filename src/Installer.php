@@ -36,11 +36,39 @@ final class Installer
         self::purgeSite();
     }
 
+    /**
+     * Deactivation hook: removes this plugin's cron events, so the daily
+     * guard is not rescheduled by WordPress for ever with no callback.
+     * Settings stay, because a deactivated plugin may be activated again;
+     * uninstall removes them.
+     *
+     * @param mixed $networkWide True when network-deactivated: every site.
+     */
+    public static function deactivate(mixed $networkWide = false): void
+    {
+        if ($networkWide === true && is_multisite()) {
+            $ids = get_sites(['fields' => 'ids', 'number' => self::MAX_SITES]);
+            foreach ($ids as $id) {
+                switch_to_blog((int) $id);
+                self::clearEvents();
+                restore_current_blog();
+            }
+
+            return;
+        }
+        self::clearEvents();
+    }
+
+    public static function clearEvents(): void
+    {
+        wp_clear_scheduled_hook(Guard::HOOK);
+        wp_clear_scheduled_hook(Guard::UPGRADE_HOOK);
+    }
+
     public static function purgeSite(): void
     {
         delete_option(Tunables::SITE_OPTION);
         delete_option(Guard::STATE_OPTION);
-        wp_clear_scheduled_hook(Guard::HOOK);
-        wp_clear_scheduled_hook(Guard::UPGRADE_HOOK);
+        self::clearEvents();
     }
 }

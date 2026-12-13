@@ -285,8 +285,9 @@ it. The filter runs before the object cache, so a cached value cannot leak.
 **I see no change in my CDN analytics.** Look at the origin's access log. The
 loopback never leaves the server.
 
-**How do I remove it cleanly?** Normal plugin: delete it in wp-admin;
-`uninstall.php` removes its data. Must-use: run
+**How do I remove it cleanly?** Normal plugin: deactivating it removes its
+cron events (on every site when network-deactivated) and keeps its settings;
+deleting it in wp-admin then runs `uninstall.php`, which removes its data. Must-use: run
 `wp jetpack-sync-quiet purge --yes`, then delete the loader and the folder.
 Jetpack's own settings are never touched.
 

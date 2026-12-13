@@ -472,6 +472,11 @@ function add_submenu_page(string $parent, string $page_title, string $menu_title
     return $parent . '_page_' . $menu_slug;
 }
 
+function register_deactivation_hook(string $file, callable $callback): void
+{
+    add_action('deactivate_' . plugin_basename($file), $callback);
+}
+
 function plugin_basename(string $file): string
 {
     return basename(dirname($file)) . '/' . basename($file);

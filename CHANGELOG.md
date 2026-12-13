@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Deactivating the plugin now removes its cron events,
+  `jetpack_sync_quiet_guard` and `jetpack_sync_quiet_guard_after_upgrade`,
+  on every site when network-deactivated. There was no deactivation hook,
+  so the daily guard stayed in the cron array and WordPress rescheduled it
+  for ever with no callback. Settings stay until uninstall (#11).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
