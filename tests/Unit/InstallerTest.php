@@ -48,6 +48,43 @@ final class InstallerTest extends TestCase
         self::assertSame('7000', $this->stored('jetpack_sync_settings_max_queue_size'));
     }
 
+    public function testDeactivationClearsBothEventsAndKeepsSettings(): void
+    {
+        $this->seed();
+        self::assertNotFalse(wp_next_scheduled(Guard::HOOK));
+        self::assertNotFalse(wp_next_scheduled(Guard::UPGRADE_HOOK));
+
+        // What WordPress runs from deactivate_plugins().
+        do_action('deactivate_jetpack-sync-quiet/jetpack-sync-quiet.php', false);
+
+        self::assertFalse(wp_next_scheduled(Guard::HOOK));
+        self::assertFalse(wp_next_scheduled(Guard::UPGRADE_HOOK));
+        self::assertNotFalse($this->stored(Tunables::SITE_OPTION), 'settings survive deactivation');
+        self::assertNotFalse($this->stored(Guard::STATE_OPTION));
+    }
+
+    public function testNetworkDeactivationClearsEverySite(): void
+    {
+        WpState::$multisite = true;
+        WpState::$sites = [1, 2];
+        $this->store(self::DEDICATED_OPTION, '1');
+        $plugin = $this->boot();
+        $plugin->guard()->maybeSchedule();
+        switch_to_blog(2);
+        $this->store(self::DEDICATED_OPTION, '1');
+        $plugin->guard()->maybeSchedule();
+        self::assertNotFalse(wp_next_scheduled(Guard::HOOK));
+        restore_current_blog();
+
+        do_action('deactivate_jetpack-sync-quiet/jetpack-sync-quiet.php', true);
+
+        self::assertSame(1, get_current_blog_id());
+        self::assertFalse(wp_next_scheduled(Guard::HOOK));
+        switch_to_blog(2);
+        self::assertFalse(wp_next_scheduled(Guard::HOOK));
+        restore_current_blog();
+    }
+
     public function testNetworkPurgeCoversEverySiteAndNetworkOption(): void
     {
         WpState::$multisite = true;

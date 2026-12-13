@@ -72,6 +72,9 @@ final class Plugin
 
     public function register(): void
     {
+        // Normal installs only; a must-use plugin is never deactivated.
+        register_deactivation_hook($this->file, [Installer::class, 'deactivate']);
+
         if (!$this->config->disabled) {
             $this->switch->register();
             $this->cronSchedules->register();
